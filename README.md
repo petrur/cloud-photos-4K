@@ -4,6 +4,8 @@ Turn a shared Google Drive folder into a set of **3840 x 2160 PNG photos** for a
 
 You can run the Python program directly or ask Codex to run it with the included `$cloud-photos-4k` skill. Both use the same code. The skill ID uses lowercase letters because Codex requires them.
 
+**Already working in another folder?** [Add the skill to an existing Codex project](#add-the-skill-to-an-existing-codex-project) and keep using that project.
+
 ## Install the skill in Codex on Windows
 
 **[Download the project ZIP](https://github.com/petrur/cloud-photos-4K/archive/refs/heads/main.zip)** and extract it under **Documents**. You can use any folder you can write to. Keep the whole project together because the skill runs Python files from the same project.
@@ -65,6 +67,87 @@ Show me the results folder and report any failures.
 ```
 
 Open **results** inside the same project folder. The newest run contains up to three PNGs and a `report.csv`. A successful run with three eligible photos prints `3 converted, 0 failed.` Check the images before asking Codex to process the whole folder, including its subfolders. Each run creates a separate directory.
+
+## Add the skill to an existing Codex project
+
+Suppose you normally open **My Video Project** in Codex and want to convert photos without switching projects. [Codex searches for skills](https://developers.openai.com/codex/skills/) in the current folder and its ancestors up to the repository root. It does not search every project inside that folder.
+
+On Windows, a **directory junction** lets your existing project point to the skill inside the downloaded package. You maintain one copy of the converter and its Python environment. The link applies only to the project where you create it.
+
+### 1. Put the converter in your project
+
+[Download the ZIP](https://github.com/petrur/cloud-photos-4K/archive/refs/heads/main.zip) and extract it inside your existing project. Rename the folder containing `requirements.txt` to `cloud-photos-4K` before setting up Python. If the package is already there, use it as it is.
+
+```text
+My Video Project/                      Open this folder in Codex
+  cloud-photos-4K/                     Keep the complete package here
+    .agents/skills/cloud-photos-4k/    The link will point here
+    src/
+    requirements.txt
+  .agents/skills/cloud-photos-4k/      The junction you create in step 2
+```
+
+If you keep your project in Git, check its own ignore rules before committing. A junction is local to your machine. Each collaborator should create their own link.
+
+### 2. Create the link once
+
+**Option A. Ask Codex to do it.** Open your existing project in Codex and paste this request into a new chat. You can use this prompt before the skill appears in the picker.
+
+```text
+In the current Windows project, find the cloud-photos-4K folder.
+Verify that it contains src/photos.py, requirements.txt and
+.agents/skills/cloud-photos-4k/SKILL.md. Create a Windows directory
+junction at .agents/skills/cloud-photos-4k in the current project
+pointing to the package's .agents/skills/cloud-photos-4k directory.
+Create missing parent directories. Leave any existing link or folder
+intact. Verify the target and confirm that SKILL.md is readable.
+```
+
+**Option B. Use PowerShell yourself.** If you used option A, skip to step 3. In File Explorer, open **My Video Project** (the folder you normally open in Codex). Click the address bar, type `powershell` and press Enter. Paste the entire block. It uses your current directory, so paths with spaces work without editing the project name.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $project = (Get-Location).Path
+    $package = Join-Path $project 'cloud-photos-4K'
+    $target = Join-Path $package '.agents\skills\cloud-photos-4k'
+    $skills = Join-Path $project '.agents\skills'
+    $link = Join-Path $skills 'cloud-photos-4k'
+
+    foreach ($file in @('src\photos.py', 'requirements.txt', '.agents\skills\cloud-photos-4k\SKILL.md')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $package $file) -PathType Leaf)) {
+            throw "Missing $file under $package. Check the extraction folder."
+        }
+    }
+    [System.IO.Directory]::CreateDirectory($skills) | Out-Null
+    $item = Get-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue
+    if ($null -eq $item) {
+        $item = New-Item -ItemType Junction -Path $link -Target $target
+    }
+    if ($item.LinkType -ne 'Junction' -or $item.Target -notcontains $target) {
+        throw "An existing entry at $link points elsewhere. Nothing was replaced."
+    }
+    Get-Item -LiteralPath (Join-Path $link 'SKILL.md') | Select-Object FullName
+    $item | Format-List LinkType, Target
+}
+```
+
+Check for `LinkType : Junction` and a target ending in `cloud-photos-4K\.agents\skills\cloud-photos-4k`. If you used a different package folder name, change only the `$package` line to match. Moving the package later can break the link.
+
+### 3. Verify and run the skill
+
+Start a fresh chat in **My Video Project**. In the desktop app, type `@` and search for `cloud-photos-4k`. In the Codex CLI or IDE extension, type `$` or run `/skills`. If the skill is missing, restart Codex and confirm that you opened the folder containing the junction.
+
+Select the skill and try this check before downloading any photos.
+
+```text
+Check cloud-photos-4k without accessing Google Drive. Resolve the junction
+and work inside the cloud-photos-4K package. Create .venv there if needed,
+install requirements.txt in that environment and run src/test_photos.py -v.
+Report the test result and the package path.
+```
+
+Once the tests finish with **OK**, select the skill again and ask it to convert three photos from your Google Drive folder link. Look in **My Video Project\cloud-photos-4K\results** for the PNGs and CSV report.
 
 ## Run with Python directly
 
@@ -168,7 +251,7 @@ The CSV contains the original path, output name, oriented source width and heigh
 | No eligible files | Check the exact extensions. A JPG saved as `.jpeg` is excluded. |
 | Only some files convert | Inspect the console and CSV. Check file access, download limits, corrupt files, unsupported frames and free disk space. |
 | The same folder works intermittently | Google Drive can limit public downloads. Wait before retrying. A new run downloads the selected files again. |
-| Codex cannot find the skill | Open the repository root and start a fresh session. Check that the hidden `.agents` folder was included. |
+| Codex cannot find the skill | Open the converter folder or [link the skill to your existing project](#add-the-skill-to-an-existing-codex-project). Restart Codex if needed. |
 
 Exit code 0 means every selected file converted successfully. An empty selection or a failed conversion returns 1. Invalid command-line arguments can return 2. A folder listing error can stop the run before the CSV exists.
 
