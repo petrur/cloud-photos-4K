@@ -4,18 +4,77 @@ Turn a shared Google Drive folder into a set of **3840 x 2160 PNG photos** for a
 
 You can run the Python program directly or ask Codex to run it with the included `$cloud-photos-4k` skill. Both use the same code. The skill ID uses lowercase letters because Codex requires them.
 
-## Before you start
+## Install the skill in Codex on Windows
 
-- Use a folder you have permission to download. The folder and its images must be accessible by link without signing in. Check the link in a private browser window. Keep sensitive folders private if that access is inappropriate.
-- The program currently supports Google Drive. It reads shared links without browser cookies, a Google account or an API key.
-- Install Python 3.14 and Git, or use GitHub's **Code > Download ZIP** and extract the archive. The tested environment is Windows with Python 3.14.2. The commands for macOS and Linux are provided for convenience.
-- Allow space for every output PNG and one temporary download. A PNG can be larger than the original JPG. Start with a small sample before running a large folder.
+**[Download the project ZIP](https://github.com/petrur/cloud-photos-4K/archive/refs/heads/main.zip)** and extract it under **Documents**. You can use any folder you can write to. Keep the whole project together because the skill runs Python files from the same project.
 
-## Quick start
+This is a **project skill**. Opening the correct folder in Codex makes the skill available in that project. You do not need Git, a global installation or a separate skill installer. If you already have the full project, skip to step 2.
 
-### 1. Get the project
+### 1. Download and extract the project
 
-Run these commands in a terminal. If you downloaded a ZIP, open a terminal in the extracted folder containing `src/` and `requirements.txt` and skip this step.
+1. Install [Python for Windows](https://www.python.org/downloads/windows/) if needed. The converter was tested with Python 3.14.2. Install the [Codex desktop app](https://developers.openai.com/codex/app/) if you plan to use the skill.
+2. Use the ZIP link above or go to [the repository](https://github.com/petrur/cloud-photos-4K) and click **Code > Download ZIP**. Your browser usually saves the ZIP in **Downloads**.
+3. In File Explorer, right-click the ZIP, select **Extract All**, and choose **Documents** as the destination.
+4. Open the extracted folder, usually named `cloud-photos-4K-main`. If you see another folder with the same name inside it, open that one too. Find the folder where you can see **README.md**, **requirements.txt** and **src** together. You can rename this folder to `cloud-photos-4K` before setup.
+
+Here is an example of the layout after extraction and renaming. In File Explorer, **View > Show > Hidden items** can help you find `.agents`.
+
+```text
+Documents/
+  cloud-photos-4K/              <-- Open this folder in Codex
+    .agents/
+      skills/
+        cloud-photos-4k/
+          SKILL.md
+          agents/
+            openai.yaml
+    src/
+      photos.py
+      test_photos.py
+    requirements.txt
+    README.md
+```
+
+### 2. Open the project in Codex
+
+In the Codex desktop app, add a local project and select the folder containing `requirements.txt` and `src`. Start a new chat in that project. For example, select `Documents\cloud-photos-4K` if you followed the layout above.
+
+[Codex looks for project skills](https://developers.openai.com/codex/skills/) in `.agents/skills` in the working directory and its ancestors. Opening **Documents** alone will not discover a skill in a child project. Copying only `SKILL.md` into a personal skills folder also leaves the Python converter behind.
+
+### 3. Verify the skill and set up Python
+
+Paste this into the project chat. This checks the installation without downloading any photos.
+
+```text
+Use $cloud-photos-4k for an installation check only. Confirm you can find
+.agents/skills/cloud-photos-4k/SKILL.md and src/photos.py in this project.
+Create .venv if missing, install requirements.txt there, and run
+src/test_photos.py -v using that environment. Do not access Google Drive.
+```
+
+Codex may request permission to download Python dependencies. A successful setup creates a local `.venv` folder and the tests finish with **OK**. If Codex cannot find the skill, confirm the folder layout above, restart Codex and open a fresh chat in the same project.
+
+### 4. Convert three photos
+
+In Google Drive, open the photo folder and choose **Share > Copy link**. Replace the example URL below with the complete link. Use a folder you have permission to download. The converter needs access without signing in. Check the link in a private browser window. Keep sensitive photos private if anonymous access is inappropriate.
+
+```text
+Use $cloud-photos-4k to convert a sample of 3 photos from
+https://drive.google.com/drive/folders/FOLDER_ID
+Show me the results folder and report any failures.
+```
+
+Open **results** inside the same project folder. The newest run contains up to three PNGs and a `report.csv`. A successful run with three eligible photos prints `3 converted, 0 failed.` Check the images before asking Codex to process the whole folder, including its subfolders. Each run creates a separate directory.
+
+## Run with Python directly
+
+You can also run the converter without Codex. The project currently supports Google Drive folders accessible by link, without browser cookies or an API key. Allow space for every output PNG and one temporary download. A PNG can be larger than the original JPG.
+
+### 1. Open a terminal in the project folder
+
+If you extracted the ZIP, open the folder containing `requirements.txt`. On Windows, click the File Explorer address bar, type `powershell` and press Enter. Skip the clone commands below.
+
+If you prefer Git, open a terminal in the directory where you want the project to live, such as Documents. These commands create and enter a new `cloud-photos-4K` folder there.
 
 ```sh
 git clone https://github.com/petrur/cloud-photos-4K.git
@@ -65,18 +124,6 @@ On macOS or Linux use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe
 | `--help` | Print usage without contacting Google Drive. |
 
 Sampling lists the folder before downloading the selected photos. It does not choose by orientation or randomly. Subsequent runs create separate directories, even if the input is unchanged.
-
-## Use it as a Codex skill
-
-Open the **cloned repository root** as your Codex project so that Codex can discover [the skill](.agents/skills/cloud-photos-4k/SKILL.md) and access the Python files it needs. Keep the whole repository together. Start a new chat in that project and try this prompt with your own link.
-
-```text
-Use $cloud-photos-4k to convert a sample of 12 photos from
-https://drive.google.com/drive/folders/FOLDER_ID
-Show me the results folder and report any failures.
-```
-
-The skill tells Codex how to run the converter and check the report. It needs permission to read the shared folder over the network and write local files. The standalone script works independently of Codex.
 
 ## What happens to each image?
 
