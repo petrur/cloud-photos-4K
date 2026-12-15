@@ -1,4 +1,4 @@
 interface:
   display_name: "cloud-photos-4K"
-  short_description: "Make 4K slideshows with adjustable photo timing"
-  default_prompt: "Use $cloud-photos-4k to create a 4K slideshow from this Google Drive folder."
+  short_description: "Create 4K photos and timed slideshows from Drive or reuse PNGs"
+  default_prompt: "Use $cloud-photos-4k to create a 4K slideshow from this Google Drive folder with 3 seconds per photo."

@@ -1,24 +1,43 @@
 ---
 name: cloud-photos-4k
-description: Create a 4K MP4 slideshow and uncropped PNGs from a shared Google Drive folder or make a timed video from existing 4K photo results. Supports custom seconds per photo and defaults to 3 seconds.
+description: Convert shared Google Drive photos to uncropped 4K PNGs and a timed MP4 slideshow, export photos only, or regenerate a video from a previous conversion without downloading the photos again.
 ---
 
 # cloud-photos-4K
 
-Use the Python package three directories above this file's directory. Its root contains src/photos.py, requirements.txt and .venv. Run from that root. On macOS or Linux substitute `.venv/bin/python` for `.venv\Scripts\python.exe` and use `python3` to create the environment.
+## Choose the input
 
-Create a silent 3840 x 2160 H.264 MP4 by default. Use **3 seconds per photo** without asking when the user gives no duration. For a requested duration append `--seconds 2.5` with the user's positive number. Timing rounds to whole frames at 30 fps, minimum one frame. Use `--photos-only` for image-only Drive requests.
+- For a new Drive conversion, use the supplied Google Drive folder URL. Ask for the link if missing. The folder and files must allow downloads without sign-in. Leave Drive files and sharing settings unchanged.
+- For a new video or timing change from an existing conversion, reuse the requested results folder locally. If several runs could match, clarify which one. Resolve relative input paths against the user's working directory before changing directories.
 
-Check the environment first. If it is missing, create it with `python -m venv .venv`. Install missing or updated dependencies, including PyAV, with `.venv\Scripts\python.exe -m pip install --no-cache-dir -r requirements.txt`.
+## Locate the package
 
-For an existing conversion, run `.venv\Scripts\python.exe -B src/slideshow.py "<results folder>"` with the optional duration. This uses numbered *_4K.png files in order without accessing Drive and saves slideshow-3s.mp4 or the corresponding custom duration filename alongside them. Preserve existing videos. If the requested output already exists, report it and check before replacing it.
+Resolve this SKILL.md to its physical path first, including any Windows directory junction. In Python, `Path(skill_file).resolve().parents[3]` gives the package root. Confirm it contains `src/photos.py`, `src/slideshow.py` and `requirements.txt`. Run commands there so a linked project uses the converter's own environment.
 
-For a new conversion from Google Drive, follow these steps.
+Use the package's `.venv`. If missing, create it with `python -m venv .venv` (tested with Python 3.14). For missing or outdated dependencies run `.\.venv\Scripts\python.exe -m pip install --no-cache-dir -r requirements.txt`. Both modes import PyAV. On macOS or Linux use `python3` for setup and `.venv/bin/python` for execution.
 
-1. Use the user's Google Drive folder URL. If missing, request the link. The folder and photos must allow access by link without signing in. Do not change sharing settings.
-2. Run `.venv\Scripts\python.exe -B src/photos.py "<folder URL>"`. This includes eligible files in subfolders. For a requested sample append `--sample 12` or the requested number. The script selects evenly spaced files in sorted path order.
-3. Check the exit code and the new results folder's report.csv for failed conversions. Report the slideshow.mp4 path, actual duration, counts and any failures. The video includes only successful conversions in report order. Each run creates a separate directory. Never upload results or change the Drive originals without a separate request.
+## Run the converter
 
-Select only `.jpg`, `.png` and `.tiff`, ignoring case. Verify the actual format while decoding. Use the primary frame of camera JPGs and single-frame PNG or TIFF files. Respect EXIF rotation before scaling. Fit the full photo to the largest rectangle within 3840 x 2160, allowing enlargement or reduction. Center it on black, including side bars for portraits. Output is RGB PNG without original metadata. Each downloaded original is temporary.
+Use one command below. Replace the quoted placeholders and pass the URL or path as one argument.
 
-For offline regression checks run `.venv\Scripts\python.exe -B src/test_photos.py -v`.
+```powershell
+# Google Drive to numbered PNGs, report.csv and slideshow.mp4
+.\.venv\Scripts\python.exe -B src/photos.py "<Drive folder URL>"
+
+# Previous conversion to a new MP4, without Drive access
+.\.venv\Scripts\python.exe -B src/slideshow.py "<absolute results folder>"
+```
+
+- **Timing** defaults to **3 seconds per photo**. Omit the option without asking if the user gives no duration. For a requested positive number, append `--seconds 2.5` with that value. One duration applies to all photos. The silent 3840 x 2160 H.264 video uses straight cuts at 30 fps. Timing rounds to whole frames with a minimum of one frame per photo.
+- **Drive only** accepts `--sample N` for a positive integer sample evenly spaced across sorted eligible paths, including subfolders. Omit it for the full folder. For images alone use `--photos-only` and omit `--seconds`. Sampling works with either mode.
+- **Existing results** must contain numbered 3840 x 2160 PNGs such as `0001_beach_4K.png`. The script sorts by numeric prefix and writes `slideshow-3s.mp4` or the corresponding custom duration filename beside the PNGs. It refuses to overwrite a video. Preserve existing files and report any conflict.
+
+Drive conversion accepts only .jpg, .png and .tiff, ignoring case. It uses the primary JPEG frame or a single-frame PNG or TIFF, applies EXIF orientation, fits without cropping and centers the result on black. Portraits have black side margins.
+
+## Verify and report
+
+Check the exit code and the actual outputs. For Drive runs, inspect the printed `results/<timestamp>` directory and its `report.csv`. No eligible photos can mean no output directory. A nonzero exit can still leave usable PNGs or a partial slideshow containing only successful conversions in report order. If encoding alone failed, use the local command after resolving the error.
+
+Link the generated MP4 when present, report the encoded photo count and actual duration from the encoder, and identify any skipped failures. For photos-only requests, link the PNG directory and report instead.
+
+For offline regression checks run `.\.venv\Scripts\python.exe -B src/test_photos.py -v`.
