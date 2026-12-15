@@ -1,4 +1,4 @@
-"""Convert still photos in a shared Google Drive folder to UHD PNGs."""
+"""Convert still photos in a shared Google Drive folder to UHD PNGs and a 4K MP4 slideshow."""
 import argparse
 import csv
 from datetime import datetime
@@ -11,8 +11,9 @@ from urllib.parse import urlsplit, parse_qs
 import gdown
 from PIL import Image, ImageOps
 
+from slideshow import DEFAULT_SECONDS, FRAME, duration, render
+
 ROOT = Path(__file__).resolve().parents[1]
-FRAME = (3840, 2160)
 FORMATS = {".jpg": "JPEG", ".png": "PNG", ".tiff": "TIFF"}
 
 
@@ -71,6 +72,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url", nargs="?", help="Publicly readable Drive folder URL")
     parser.add_argument("--sample", type=int, help="Select N evenly spaced eligible files")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--seconds", type=duration, default=DEFAULT_SECONDS,
+                      help="Seconds per photo in the MP4 (default 3)")
+    mode.add_argument("--photos-only", action="store_true", help="Skip the slideshow")
     args = parser.parse_args()
     url = folder_url(args.url or input("Google Drive folder URL: "))
     tmp = ROOT / "tmp"
@@ -84,6 +89,7 @@ def main():
     run = ROOT / "results" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     run.mkdir(parents=True)
     print(run, flush=True)
+    frames = []
     errors = 0
     with (run / "report.csv").open("x", encoding="utf-8-sig", newline="") as report:
         writer = csv.writer(report)
@@ -105,6 +111,7 @@ def main():
                     staged = Path(work) / "frame.png"
                     stats = convert(source, file.path, staged)
                     staged.rename(out)
+                frames.append(out)
                 writer.writerow([original, out.name, *stats, "ok"])
                 print(index, stats, flush=True)
             except Exception as exc:
@@ -113,6 +120,13 @@ def main():
                 print(index, type(exc).__name__, str(exc)[:180], file=sys.stderr, flush=True)
             report.flush()
     print(f"{len(chosen)-errors} converted, {errors} failed.")
+    if frames and not args.photos_only:
+        print("Encoding 4K slideshow...", flush=True)
+        try:
+            render(frames, run / "slideshow.mp4", args.seconds)
+        except Exception as exc:
+            print(f"Video failed: {exc}. Converted photos are in {run}", file=sys.stderr)
+            return 1
     return int(bool(errors))
 
 

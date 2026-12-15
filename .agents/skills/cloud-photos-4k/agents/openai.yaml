@@ -1,4 +1,4 @@
 interface:
   display_name: "cloud-photos-4K"
-  short_description: "Fit Google Drive photos to a black 4K frame"
-  default_prompt: "Use $cloud-photos-4k to resize photos from this Google Drive folder to 4K."
+  short_description: "Make 4K slideshows with adjustable photo timing"
+  default_prompt: "Use $cloud-photos-4k to create a 4K slideshow from this Google Drive folder."

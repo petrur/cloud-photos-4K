@@ -1,10 +1,33 @@
 # cloud-photos-4K
 
-Turn a shared Google Drive folder into a set of **3840 x 2160 PNG photos** for a video timeline, slideshow or 4K display. Each photo stays upright and keeps its proportions. The script scales the whole picture to fit and centers it on black.
+Turn a shared Google Drive folder into a **3840 x 2160 MP4 slideshow** and individual 4K PNG photos for a video timeline, slideshow or 4K display. Each photo stays upright and keeps its proportions. The script scales the whole picture to fit and centers it on black.
 
 You can run the Python program directly or ask Codex to run it with the included `$cloud-photos-4k` skill. Both use the same code. The skill ID uses lowercase letters because Codex requires them.
 
 **Already working in another folder?** [Add the skill to an existing Codex project](#add-the-skill-to-an-existing-codex-project) and keep using that project.
+
+## Generate a 4K video and set the photo duration
+
+Every Drive run creates a video by default. Omit `--seconds` for **3 seconds per photo** or supply one positive duration for all photos in the video. With 12 photos, the default gives 36 seconds and `--seconds 2.5` gives 30 seconds. The MP4 uses H.264 at 30 frames per second, with straight cuts and no sound. Each photo keeps its black padding. Custom durations round to the nearest frame, with a minimum of one frame per photo.
+
+For a first installation, follow [the setup steps](#install-the-skill-in-codex-on-windows) below. If you already installed the previous version, update the project files first (use `git pull --ff-only` for a Git clone), then run `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` inside the converter folder to add PyAV. It provides the video encoder in the tested Windows environment.
+
+Select the skill in Codex and replace the example link in this prompt with your folder link.
+
+```text
+Make a 4K slideshow from this Google Drive folder. Show each photo
+for 2.5 seconds. https://drive.google.com/drive/folders/FOLDER_ID
+```
+
+For direct use in PowerShell, run one of these commands after setup. The first two prompt for a Drive link and select up to 12 photos. The third uses a previous results folder without downloading photos again. Replace RUN_FOLDER with the actual directory name.
+
+```powershell
+.\.venv\Scripts\python.exe src/photos.py --sample 12
+.\.venv\Scripts\python.exe src/photos.py --sample 12 --seconds 2.5
+.\.venv\Scripts\python.exe src/slideshow.py "results/RUN_FOLDER" --seconds 5
+```
+
+Drive runs save `slideshow.mp4` beside the PNGs. The video uses successful conversions in report order. An existing-folder run sorts numbered `*_4K.png` files by index and saves a separate file such as `slideshow-5s.mp4`. It refuses to overwrite an existing video. To get just the images and report from Drive, use `--photos-only`.
 
 ## Install the skill in Codex on Windows
 
@@ -66,7 +89,7 @@ https://drive.google.com/drive/folders/FOLDER_ID
 Show me the results folder and report any failures.
 ```
 
-Open **results** inside the same project folder. The newest run contains up to three PNGs and a `report.csv`. A successful run with three eligible photos prints `3 converted, 0 failed.` Check the images before asking Codex to process the whole folder, including its subfolders. Each run creates a separate directory.
+Open **results** inside the same project folder. The newest run contains up to three PNGs, a `report.csv` and a `slideshow.mp4` if any photos succeeded. A successful run with three eligible photos prints `3 converted, 0 failed.` Check the images before asking Codex to process the whole folder, including its subfolders. Each run creates a separate directory.
 
 ## Add the skill to an existing Codex project
 
@@ -204,6 +227,8 @@ On macOS or Linux use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe
 | --- | --- |
 | Folder URL | Optional on the command line. The script prompts for it if omitted. Use a folder link, not a single-file link. |
 | `--sample 12` | Select up to 12 files evenly across the eligible paths in alphabetical order. A sample of one takes the first file. |
+| `--seconds 2.5` | Set a positive duration per photo. Defaults to 3 seconds. |
+| `--photos-only` | Skip MP4 creation. Omit `--seconds` when using this switch. |
 | `--help` | Print usage without contacting Google Drive. |
 
 Sampling lists the folder before downloading the selected photos. It does not choose by orientation or randomly. Subsequent runs create separate directories, even if the input is unchanged.
@@ -232,6 +257,7 @@ results/
   20261215-143000-123456/
     0001_beach_4K.png
     0002_portrait_4K.png
+    slideshow.mp4
     report.csv
 ```
 
@@ -246,14 +272,14 @@ The CSV contains the original path, output name, oriented source width and heigh
 | Symptom | What to check |
 | --- | --- |
 | Python is unavailable | Check `python --version` or `python3 --version`. On Windows you can also try `py -3.14 -m venv .venv`. |
-| Missing PIL or gdown | Run the dependency installation step with the same virtual environment used to launch the program. |
+| Missing av, PIL or gdown | Run the dependency installation step with the same virtual environment used to launch the program. |
 | The link fails or opens a sign-in screen | Verify that it is a Google Drive folder link and that anonymous downloads are permitted. Access to individual files may differ. |
 | No eligible files | Check the exact extensions. A JPG saved as `.jpeg` is excluded. |
 | Only some files convert | Inspect the console and CSV. Check file access, download limits, corrupt files, unsupported frames and free disk space. |
 | The same folder works intermittently | Google Drive can limit public downloads. Wait before retrying. A new run downloads the selected files again. |
 | Codex cannot find the skill | Open the converter folder or [link the skill to your existing project](#add-the-skill-to-an-existing-codex-project). Restart Codex if needed. |
 
-Exit code 0 means every selected file converted successfully. An empty selection or a failed conversion returns 1. Invalid command-line arguments can return 2. A folder listing error can stop the run before the CSV exists.
+Exit code 0 means all requested outputs succeeded. A video encoding failure returns 1 and leaves the converted PNGs available. An empty selection or a failed conversion returns 1. Invalid command-line arguments can return 2. A folder listing error can stop the run before the CSV exists.
 
 ## Testing and development
 
@@ -264,13 +290,14 @@ Run the offline checks from the repository root. Tests create temporary syntheti
 .\.venv\Scripts\python.exe -B src/test_photos.py -v
 ```
 
-The tests cover filtering, sample selection, invalid formats, rotation, scaling in both directions and black margins. To check a real folder, use a small sample and inspect the CSV and PNG dimensions.
+The tests cover filtering, sample selection, invalid formats, rotation, scaling in both directions black margins, video timing, frame order and image-only mode. To check a real folder, use a small sample and inspect the CSV and PNG dimensions.
 
 | File | Purpose |
 | --- | --- |
 | [photos.py](src/photos.py) | Command-line interface, folder listing, downloads, resizing and reporting |
+| [slideshow.py](src/slideshow.py) | MP4 encoding and reuse of existing 4K photos |
 | [test_photos.py](src/test_photos.py) | Offline tests and helpers for verifying a completed run |
-| [requirements.txt](requirements.txt) | Pinned Python dependencies, including Pillow and gdown |
+| [requirements.txt](requirements.txt) | Pinned Python dependencies, including Pillow, gdown and PyAV |
 | [SKILL.md](.agents/skills/cloud-photos-4k/SKILL.md) | Codex workflow instructions |
 | [openai.yaml](.agents/skills/cloud-photos-4k/agents/openai.yaml) | Skill display name and example prompt |
 | [.gitignore](.gitignore) | Allowlist for Python files in `src/`, skill metadata and project documentation |

@@ -3,6 +3,9 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
+import av
+import photos
 
 from PIL import Image
 from photos import convert, FRAME, ROOT, select, folder_url
@@ -36,6 +39,43 @@ def verify_run(folder, count):
 
 
 class PhotoTests(unittest.TestCase):
+    def test_slideshow_pipeline(self):
+        def download(id, output, **kwargs):
+            Image.new("RGB", (160, 90), id).save(output, "PNG")
+
+        files = [SimpleNamespace(path=f"{color}.png", id=color) for color in ("red", "blue")]
+        for options, frames in [([], 90), (["--seconds", "0.5"], 15), (["--photos-only"], 0)]:
+            with self.subTest(options=options), tempfile.TemporaryDirectory(dir=ROOT) as folder:
+                root = Path(folder)
+                with (patch.object(photos, "ROOT", root),
+                      patch.object(photos.gdown, "download_folder", return_value=files),
+                      patch.object(photos.gdown, "download", side_effect=download),
+                      patch("sys.argv", ["photos.py", "https://drive.google.com/drive/folders/demo", *options])):
+                    self.assertEqual(photos.main(), 0)
+                run = next((root / "results").iterdir())
+                verify_run(run, 2)
+                mp4 = run / "slideshow.mp4"
+                if not frames:
+                    self.assertFalse(mp4.exists())
+                    continue
+                with av.open(str(mp4)) as movie:
+                    stream = movie.streams.video[0]
+                    self.assertEqual(stream.cctx.name, "h264")
+                    self.assertEqual(stream.frames, frames * 2)
+                    self.assertEqual(stream.average_rate, 30)
+                    self.assertEqual(stream.duration * stream.time_base, frames * 2 / 30)
+                    for n, frame in enumerate(movie.decode(video=0)):
+                        self.assertEqual((frame.width, frame.height), FRAME)
+                        if n in (0, frames - 1, frames, 2 * frames - 1):
+                            pixel = frame.to_image().getpixel((1920, 1080))
+                            self.assertGreater(pixel[2 if n < frames else 0], 240)
+                    self.assertEqual(n + 1, frames * 2)
+
+    def test_invalid_seconds(self):
+        for value in ("0", "-1", "inf", "nan", "hello"):
+            with self.assertRaises(photos.argparse.ArgumentTypeError):
+                photos.duration(value)
+
     def test_extensions(self):
         names = ["a.JPG","b.pNg","c.TIFF","d.jpeg","e.tif","f.mp4","g.jpg.exe","h.gif"]
         files = [SimpleNamespace(path=n,id=str(i)) for i,n in enumerate(names)]
