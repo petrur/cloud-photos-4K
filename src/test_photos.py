@@ -4,7 +4,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 
-from PIL import Image, ImageChops
+from PIL import Image
 from photos import convert, FRAME, ROOT, select, folder_url
 
 

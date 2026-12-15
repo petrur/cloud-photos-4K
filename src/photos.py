@@ -11,7 +11,7 @@ from urllib.parse import urlsplit, parse_qs
 import gdown
 from PIL import Image, ImageOps
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 FRAME = (3840, 2160)
 FORMATS = {".jpg": "JPEG", ".png": "PNG", ".tiff": "TIFF"}
 

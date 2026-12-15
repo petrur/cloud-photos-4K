@@ -4,7 +4,8 @@
 !/README.md
 !/LICENSE
 !/requirements.txt
-!/*.py
+!/src/
+!/src/*.py
 
 # Only the skill entry point and Codex interface metadata belong here.
 !/.agents/

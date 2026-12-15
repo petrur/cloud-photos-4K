@@ -15,7 +15,7 @@ You can run the Python program directly or ask Codex to run it with the included
 
 ### 1. Get the project
 
-Run these commands in a terminal. If you downloaded a ZIP, open a terminal in the extracted folder containing `photos.py` and skip this step.
+Run these commands in a terminal. If you downloaded a ZIP, open a terminal in the extracted folder containing `src/` and `requirements.txt` and skip this step.
 
 ```sh
 git clone https://github.com/petrur/cloud-photos-4K.git
@@ -31,7 +31,7 @@ Run the commands for your operating system from the project folder. This install
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe photos.py --sample 3
+.\.venv\Scripts\python.exe src/photos.py --sample 3
 ```
 
 **macOS or Linux**
@@ -39,7 +39,7 @@ python -m venv .venv
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python photos.py --sample 3
+.venv/bin/python src/photos.py --sample 3
 ```
 
 ### 3. Paste your folder link
@@ -53,7 +53,7 @@ The program lists the folder, selects up to three eligible photos and prints the
 Omit `--sample` to process **every eligible photo, including photos in subfolders**. You can supply the URL in quotes or let the program prompt you. Replace `FOLDER_ID` with the actual folder ID.
 
 ```powershell
-.\.venv\Scripts\python.exe photos.py "https://drive.google.com/drive/folders/FOLDER_ID"
+.\.venv\Scripts\python.exe src/photos.py "https://drive.google.com/drive/folders/FOLDER_ID"
 ```
 
 On macOS or Linux use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
@@ -95,7 +95,7 @@ All output files are 8-bit RGB PNGs. Transparent areas appear black. Enlarging a
 
 ## Output and privacy
 
-Each run with eligible files creates a directory under `results/` next to `photos.py`. For example:
+Each run with eligible files creates a directory under `results/` in the repository root. A typical run looks like this.
 
 ```text
 results/
@@ -131,19 +131,19 @@ Run the offline checks from the repository root. Tests create temporary syntheti
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -B test_photos.py -v
+.\.venv\Scripts\python.exe -B src/test_photos.py -v
 ```
 
 The tests cover filtering, sample selection, invalid formats, rotation, scaling in both directions and black margins. To check a real folder, use a small sample and inspect the CSV and PNG dimensions.
 
 | File | Purpose |
 | --- | --- |
-| [photos.py](photos.py) | Command-line interface, folder listing, downloads, resizing and reporting |
-| [test_photos.py](test_photos.py) | Offline tests and helpers for verifying a completed run |
+| [photos.py](src/photos.py) | Command-line interface, folder listing, downloads, resizing and reporting |
+| [test_photos.py](src/test_photos.py) | Offline tests and helpers for verifying a completed run |
 | [requirements.txt](requirements.txt) | Pinned Python dependencies, including Pillow and gdown |
 | [SKILL.md](.agents/skills/cloud-photos-4k/SKILL.md) | Codex workflow instructions |
 | [openai.yaml](.agents/skills/cloud-photos-4k/agents/openai.yaml) | Skill display name and example prompt |
-| [.gitignore](.gitignore) | Allowlist for root Python files, skill metadata and project documentation |
+| [.gitignore](.gitignore) | Allowlist for Python files in `src/`, skill metadata and project documentation |
 
 ## License
 
