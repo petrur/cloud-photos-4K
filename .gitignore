@@ -1,0 +1,15 @@
+# Deny by default, including local photos, reports, tmp, .venv and secrets.
+*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/requirements.txt
+!/*.py
+
+# Only the skill entry point and Codex interface metadata belong here.
+!/.agents/
+!/.agents/skills/
+!/.agents/skills/cloud-photos-4k/
+!/.agents/skills/cloud-photos-4k/SKILL.md
+!/.agents/skills/cloud-photos-4k/agents/
+!/.agents/skills/cloud-photos-4k/agents/openai.yaml

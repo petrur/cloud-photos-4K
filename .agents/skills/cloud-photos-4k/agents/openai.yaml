@@ -1,0 +1,4 @@
+interface:
+  display_name: "cloud-photos-4K"
+  short_description: "Fit Google Drive photos to a black 4K frame"
+  default_prompt: "Use $cloud-photos-4k to resize photos from this Google Drive folder to 4K."
